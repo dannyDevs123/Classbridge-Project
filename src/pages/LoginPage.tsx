@@ -1,26 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { GraduationCap, LogIn, User, Lock, ArrowRight } from 'lucide-react';
+import { GraduationCap, LogIn, User, Lock, ArrowRight, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { authApi } from '@/services/api';
 import { useApp } from '@/contexts/AppContext';
 
-const demoAccounts = [
-  { email: 'teacher@classbridge.test', role: 'Teacher', name: 'Mr. Kwame Asante', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  { email: 'student@classbridge.test', role: 'Student', name: 'Ama Serwaa', color: 'bg-sky-50 text-sky-700 border-sky-200' },
-  { email: 'headteacher@classbridge.test', role: 'Headteacher', name: 'Mrs. Abena Owusu', color: 'bg-amber-50 text-amber-700 border-amber-200' },
-];
-
 export default function LoginPage() {
   const navigate = useNavigate();
   const { dispatch } = useApp();
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [isRegister, setIsRegister] = useState(false);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [checkingSetup, setCheckingSetup] = useState(true);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  useEffect(() => {
+    const checkSetup = async () => {
+      try {
+        const status = await authApi.getSetupStatus();
+        setNeedsSetup(status.needsHeadteacherSetup);
+        setIsRegister(status.needsHeadteacherSetup);
+      } catch {
+        toast.error('Unable to reach the Classbridge server');
+      } finally {
+        setCheckingSetup(false);
+      }
+    };
+    checkSetup();
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
       toast.error('Please enter your email');
@@ -29,11 +42,14 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      const user = await authApi.login(email, password || 'password123');
-      if (user) {
-        dispatch({ type: 'LOGIN', payload: user });
-        toast.success(`Welcome, ${user.name}!`);
-        switch (user.role) {
+      const result = isRegister
+        ? await authApi.register({ name: name.trim(), email: email.trim(), password })
+        : await authApi.login(email.trim(), password);
+
+      if (result?.user) {
+        dispatch({ type: 'LOGIN', payload: result.user });
+        toast.success(isRegister ? `Headteacher account created for ${result.user.name}` : `Welcome, ${result.user.name}!`);
+        switch (result.user.role) {
           case 'teacher':
             navigate('/teacher');
             break;
@@ -44,20 +60,24 @@ export default function LoginPage() {
             navigate('/headteacher');
             break;
         }
-      } else {
-        toast.error('Invalid credentials. Try a demo account below.');
       }
-    } catch {
-      toast.error('Login failed');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Authentication failed';
+      toast.error(message.includes('Failed to fetch')
+        ? 'Unable to reach the Classbridge server. Make sure the backend is running on port 4000.'
+        : message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const selectDemo = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword('password123');
-  };
+  if (checkingSetup) {
+    return (
+      <div className="w-full max-w-md text-center text-muted-foreground">
+        Loading...
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-md">
@@ -66,13 +86,32 @@ export default function LoginPage() {
           <div className="inline-flex p-3 bg-emerald-50 rounded-xl mb-3">
             <GraduationCap className="h-8 w-8 text-emerald-700" />
           </div>
-          <h1 className="text-2xl font-bold">Welcome Back</h1>
+          <h1 className="text-2xl font-bold">
+            {isRegister ? 'Set Up Your School' : 'Welcome Back'}
+          </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Log in to access your dashboard
+            {isRegister
+              ? 'Create the headteacher account to manage your school'
+              : 'Log in with the account created by your headteacher'}
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {isRegister && (
+            <div className="space-y-2">
+              <label className="text-sm font-medium flex items-center gap-2">
+                <User className="h-4 w-4 text-emerald-600" />
+                Full Name
+              </label>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Enter your full name"
+                className="h-11"
+              />
+            </div>
+          )}
+
           <div className="space-y-2">
             <label className="text-sm font-medium flex items-center gap-2">
               <User className="h-4 w-4 text-emerald-600" />
@@ -95,51 +134,30 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="password123"
+              placeholder="Enter your password"
               className="h-11"
             />
-            <p className="text-xs text-muted-foreground">
-              Demo password for all accounts: <strong>password123</strong>
-            </p>
           </div>
           <Button
             type="submit"
             disabled={isLoading}
             className="w-full h-11 bg-emerald-700 hover:bg-emerald-800 text-white"
           >
-            {isLoading ? 'Logging in...' : (
+            {isLoading ? (isRegister ? 'Creating account...' : 'Logging in...') : (
               <>
-                Log In <LogIn className="ml-2 h-4 w-4" />
+                {isRegister ? 'Create Headteacher Account' : 'Log In'} {isRegister ? <UserPlus className="ml-2 h-4 w-4" /> : <LogIn className="ml-2 h-4 w-4" />}
               </>
             )}
           </Button>
         </form>
 
-        {/* Demo Accounts */}
-        <div className="mt-6 pt-6 border-t">
-          <p className="text-xs font-medium text-muted-foreground mb-3 text-center uppercase tracking-wide">
-            Quick Demo Access
-          </p>
-          <div className="space-y-2">
-            {demoAccounts.map((demo) => (
-              <button
-                key={demo.email}
-                onClick={() => selectDemo(demo.email)}
-                className={`w-full flex items-center justify-between p-3 rounded-lg border transition-all ${demo.color} ${
-                  email === demo.email ? 'ring-2 ring-emerald-400 ring-offset-1' : 'hover:shadow-sm'
-                }`}
-              >
-                <div className="text-left">
-                  <p className="text-sm font-semibold">{demo.name}</p>
-                  <p className="text-xs opacity-80">{demo.email}</p>
-                </div>
-                <span className="text-xs font-medium px-2 py-1 rounded-full bg-white/60">
-                  {demo.role}
-                </span>
-              </button>
-            ))}
+        {!needsSetup && (
+          <div className="mt-6 pt-6 border-t text-center">
+            <p className="text-sm text-muted-foreground">
+              Teachers and students cannot self-register. Contact your headteacher for an account.
+            </p>
           </div>
-        </div>
+        )}
 
         <div className="mt-6 text-center">
           <button

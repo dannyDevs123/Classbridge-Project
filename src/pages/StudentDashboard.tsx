@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  BookOpen, FileText, ClipboardList, Star, ArrowRight, PlusCircle, MessageCircle
+  BookOpen, FileText, ClipboardList, Star, ArrowRight, MessageCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import StatCard from '@/components/dashboard/StatCard';
@@ -52,27 +52,15 @@ export default function StudentDashboard() {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-        <StatCard title="Classes" value={stats.joinedClasses} icon={BookOpen} color="green" />
-        <StatCard title="Lessons" value={stats.availableLessons} icon={FileText} color="blue" />
-        <StatCard title="Pending" value={stats.pendingAssignments} icon={ClipboardList} color="amber" />
-        <StatCard title="Submitted" value={stats.submittedWork} icon={FileText} color="sky" />
-        <StatCard title="Feedback" value={stats.feedbackReceived} icon={Star} color="purple" />
+        <StatCard title="Classes" value={stats.joinedClasses} icon={BookOpen} color="green" onClick={() => navigate('/student/classes')} />
+        <StatCard title="Lessons" value={stats.availableLessons} icon={FileText} color="blue" onClick={() => navigate('/student/lessons')} />
+        <StatCard title="Pending" value={stats.pendingAssignments} icon={ClipboardList} color="amber" onClick={() => navigate('/student/assignments')} />
+        <StatCard title="Submitted" value={stats.submittedWork} icon={FileText} color="sky" onClick={() => navigate('/student/assignments')} />
+        <StatCard title="Feedback" value={stats.feedbackReceived} icon={Star} color="purple" onClick={() => navigate('/notifications')} />
       </div>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button
-          onClick={() => navigate('/student/join')}
-          className="flex items-center gap-3 p-4 rounded-xl border bg-white hover:shadow-md hover:border-emerald-200 transition-all text-left"
-        >
-          <div className="p-2.5 bg-emerald-100 text-emerald-700 rounded-lg">
-            <PlusCircle className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="font-semibold text-sm">Join Class</p>
-            <p className="text-xs text-muted-foreground">Enter a class code</p>
-          </div>
-        </button>
         <button
           onClick={() => navigate('/student/assignments')}
           className="flex items-center gap-3 p-4 rounded-xl border bg-white hover:shadow-md hover:border-emerald-200 transition-all text-left"
@@ -83,6 +71,18 @@ export default function StudentDashboard() {
           <div>
             <p className="font-semibold text-sm">My Assignments</p>
             <p className="text-xs text-muted-foreground">View and submit work</p>
+          </div>
+        </button>
+        <button
+          onClick={() => navigate('/student/lessons')}
+          className="flex items-center gap-3 p-4 rounded-xl border bg-white hover:shadow-md hover:border-emerald-200 transition-all text-left"
+        >
+          <div className="p-2.5 bg-emerald-100 text-emerald-700 rounded-lg">
+            <FileText className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="font-semibold text-sm">My Lessons</p>
+            <p className="text-xs text-muted-foreground">View approved lesson notes</p>
           </div>
         </button>
       </div>
@@ -98,10 +98,7 @@ export default function StudentDashboard() {
           </div>
           {classes.length === 0 ? (
             <div className="text-center py-8">
-              <p className="text-sm text-muted-foreground mb-3">You haven&apos;t joined any classes yet.</p>
-              <Button size="sm" onClick={() => navigate('/student/join')}>
-                <PlusCircle className="h-4 w-4 mr-1" /> Join Class
-              </Button>
+              <p className="text-sm text-muted-foreground">You have not been assigned to any classes yet. Contact your headteacher.</p>
             </div>
           ) : (
             <div className="space-y-3">

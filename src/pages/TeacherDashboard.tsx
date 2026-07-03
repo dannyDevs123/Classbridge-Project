@@ -38,13 +38,6 @@ export default function TeacherDashboard() {
 
   const quickActions = [
     {
-      label: 'Create Class',
-      description: 'Set up a new class',
-      icon: BookOpen,
-      color: 'bg-emerald-100 text-emerald-700',
-      onClick: () => navigate('/teacher/class/new'),
-    },
-    {
       label: 'Lesson Note',
       description: 'Plan a new lesson',
       icon: FileText,
@@ -58,17 +51,24 @@ export default function TeacherDashboard() {
       color: 'bg-amber-100 text-amber-700',
       onClick: () => navigate('/teacher/assignments'),
     },
+    {
+      label: 'Submissions',
+      description: 'Review student work',
+      icon: CheckSquare,
+      color: 'bg-emerald-100 text-emerald-700',
+      onClick: () => navigate('/teacher/submissions'),
+    },
   ];
 
   return (
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-        <StatCard title="Classes" value={stats.totalClasses} icon={BookOpen} color="green" />
-        <StatCard title="Pending" value={stats.pendingLessons} icon={Clock} color="amber" />
-        <StatCard title="Approved" value={stats.approvedLessons} icon={CheckSquare} color="green" />
-        <StatCard title="Assignments" value={stats.totalAssignments} icon={ClipboardList} color="blue" />
-        <StatCard title="Submissions" value={stats.totalSubmissions} icon={FileText} color="sky" />
+        <StatCard title="Classes" value={stats.totalClasses} icon={BookOpen} color="green" onClick={() => navigate('/teacher/classes')} />
+        <StatCard title="Pending" value={stats.pendingLessons} icon={Clock} color="amber" onClick={() => navigate('/teacher/lessons')} />
+        <StatCard title="Approved" value={stats.approvedLessons} icon={CheckSquare} color="green" onClick={() => navigate('/teacher/lessons')} />
+        <StatCard title="Assignments" value={stats.totalAssignments} icon={ClipboardList} color="blue" onClick={() => navigate('/teacher/assignments')} />
+        <StatCard title="Submissions" value={stats.totalSubmissions} icon={FileText} color="sky" onClick={() => navigate('/teacher/submissions')} />
       </div>
 
       {/* Quick Actions */}
